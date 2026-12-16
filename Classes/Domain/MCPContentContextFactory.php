@@ -67,6 +67,7 @@ class MCPContentContextFactory
             throw new \RuntimeException('Agent is not assigned to a user');
         }
 
+        /** @var string|null $username */
         $username = $this->userService->getUsername($agentAssignment->user);
 
         return $username === null
