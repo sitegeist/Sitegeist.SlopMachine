@@ -8,6 +8,7 @@ use Mcp\Capability\Attribute\McpResourceTemplate;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Schema\ToolAnnotations;
 use Neos\ContentRepository\Domain\Model\Node;
+use Neos\ContentRepository\Domain\NodeType\NodeTypeName;
 use Neos\Eel\FlowQuery\FlowQuery;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Security\Context;
@@ -82,6 +83,7 @@ class ContentRepositoryReadingCapabilities
                     $ancestorNode = $contentContext->getNodeByIdentifier($parentNodeAggregateId);
                     $flowQuery = new FlowQuery([$ancestorNode]);
                     $nodes = [];
+                    /** @phpstan-ignore method.notFound (FlowQuery has children operation) */
                     foreach ($flowQuery->children('[instanceof ' . $nodeTypeNames . ']') as $node) {
                         /** @var Node $node */
                         $nodes[] = $this->serializeNode($node, $limitToPropertyNames);
@@ -168,7 +170,9 @@ class ContentRepositoryReadingCapabilities
                         $flowQuery = new FlowQuery([$ancestorNode]);
                         /** @var Node[] $nodes */
                         $nodes = $nodeTypeNames
+                            /** @phpstan-ignore method.notFound (FlowQuery has find operation) */
                             ? $flowQuery->find('[instanceof ' . $nodeTypeNames . ']')->get()
+                            /** @phpstan-ignore method.notFound (FlowQuery has find operation) */
                             : $flowQuery->find()->get();
                     }
                     $payload = \array_map(
@@ -252,6 +256,9 @@ class ContentRepositoryReadingCapabilities
                 try {
                     $dimensionSpacePoint = \json_decode(\urldecode($dimensionSpacePoint), true, 512, JSON_THROW_ON_ERROR);
                     $nodeTypeNames = $this->resolveSingleValue($nodeTypeNames);
+                    if ($nodeTypeNames === null) {
+                        throw new \RuntimeException('node type names must not be null.');
+                    }
                     $limitToPropertyNames = $this->resolveListValue($limitToPropertyNames);
                     $contentContext = $this->contentContextFactory->getReadingContentContext($dimensionSpacePoint);
 
@@ -288,6 +295,10 @@ class ContentRepositoryReadingCapabilities
         return $result;
     }
 
+    /**
+     * @param null|string[] $limitToPropertyNames
+     * @return array{aggregateId:string, label:string, properties:array<string,mixed>, nodeTypeName:string}
+     */
     private function serializeNode(Node $node, ?array $limitToPropertyNames): array
     {
         return [
@@ -301,11 +312,12 @@ class ContentRepositoryReadingCapabilities
                     ),
                 ARRAY_FILTER_USE_KEY
             ),
-            'nodeTypeName' => $node->getNodeTypeName(),
+            'nodeTypeName' => $node->getNodeTypeName()->getValue(),
         ];
     }
 
     /**
+     * @param null|string[] $limitToPropertyNames
      * @return array{level: int, node: array<string,mixed>, children: array<int,array<string,mixed>>}
      */
     private function collectMatchingSubtrees(
@@ -350,6 +362,10 @@ class ContentRepositoryReadingCapabilities
         return $value;
     }
 
+    /**
+     * @param string $limitToPropertyNames
+     * @return null|string[]
+     */
     private function resolveListValue(string $limitToPropertyNames): ?array
     {
         $limitToPropertyNames = \urldecode($limitToPropertyNames);

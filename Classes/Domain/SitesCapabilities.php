@@ -8,6 +8,7 @@ use Mcp\Capability\Attribute\McpResourceTemplate;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\ToolAnnotations;
+use Neos\ContentRepository\Domain\Model\NodeInterface;
 use Neos\Flow\Annotations as Flow;
 use Neos\Flow\Security\Context;
 use Neos\Neos\Domain\Model\Site;
@@ -58,6 +59,7 @@ class SitesCapabilities
         $this->securityContext->withoutAuthorizationChecks(function () use (&$sites, $contentContext) {
             foreach ($this->siteRepository->findAll() as $site) {
                 /** @var Site $site */
+                /** @var ?NodeInterface $siteNode */
                 $siteNode = $contentContext->getNode('/sites/' . $site->getNodeName());
                 if ($siteNode) {
                     $sites[] = [
