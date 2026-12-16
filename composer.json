@@ -17,7 +17,6 @@
     "prefer-stable": true,
     "require": {
         "neos/flow": "^8.3.0",
-        "mcp/sdk": "^0.7.0",
         "sitegeist/pandora": "*"
     },
     "require-dev": {
