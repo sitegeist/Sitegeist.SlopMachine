@@ -127,6 +127,7 @@ class ContentRepositoryWritingCapabilities
 
     /**
      * @param array<int,array<string,mixed>> $commands
+     * @return array<int,mixed>
      */
     #[McpTool(
         name: 'BulkWriting',
@@ -232,6 +233,9 @@ class ContentRepositoryWritingCapabilities
             ) {
                 try {
                     $parentNode = $contentContext->getNodeByIdentifier($parentNodeAggregateId);
+                    if ($parentNode === null) {
+                        throw new \Exception(sprintf('node with id "%s" not found', $parentNodeAggregateId));
+                    }
                     /** @var Node $createdNode */
                     $createdNode = $parentNode->createNode(
                         $nodeName ?: NodePaths::generateRandomNodeName(),
@@ -250,7 +254,10 @@ class ContentRepositoryWritingCapabilities
                     }
                     $tetheredDescendantIds = [];
                     foreach ($nodeType->getAutoCreatedChildNodes() as $nodeName => $tetheredNodeType) {
-                        $tetheredDescendantIds[$nodeName] = $createdNode->getNode($nodeName)->getIdentifier();
+                        $tetheredNode = $createdNode->getNode($nodeName);
+                        if ($tetheredNode !== null) {
+                            $tetheredDescendantIds[ $nodeName ] = $tetheredNode->getIdentifier();
+                        }
                     }
 
                     $payload = [
